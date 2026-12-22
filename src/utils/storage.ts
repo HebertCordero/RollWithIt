@@ -131,6 +131,8 @@ export const loadCharacterData = (): Character | null => {
       // Active Armor
       activeArmor: parsed.activeArmor || initArmor(),
 
+      resourceVersion: parsed.resourceVersion,
+
       // UI State with safety check for undefined
       uiState: parsed.uiState ? {
         showPrimaryWeapon: parsed.uiState.showPrimaryWeapon !== undefined ? parsed.uiState.showPrimaryWeapon : true,
