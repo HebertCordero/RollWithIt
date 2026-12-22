@@ -1,203 +1,321 @@
-/* Base Styles */
+/* Mobile first */
 .dice-roller {
-  display: grid;
-  max-width: 100%;
-  padding: 1rem;
   text-align: center;
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+.dice-roller > .back-btn {
+  float: left;
+}
+.dice-roller h1 {
+  clear: both;
+  font-size: clamp(26px, 7vw, 40px);
+  margin: 0.25rem 0 1rem;
 }
 
-/* Mode Selectors */
-.d20-mode-selector, .roll-mode-selector {
-  margin: 1.5rem 0;
+.dice-layout {
+  display: grid;
+  gap: 1rem;
 }
 
-.mode-buttons {
+/* Controls */
+.dice-controls {
+  display: grid;
+  gap: 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1rem;
+  box-shadow: var(--shadow-1);
+}
+.control-group h3 {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+  margin-bottom: 0.4rem;
+}
+.segmented {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  justify-content: center;
-  margin-top: 0.5rem;
+  padding: 4px;
+  gap: 4px;
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: 12px;
 }
-
-.mode-btn {
-  padding: 0.5rem 1rem;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  background: white;
-  cursor: pointer;
-  transition: all 0.2s;
+.segmented button {
+  flex: 1;
+  padding: 0.6rem 0.4rem;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 700;
   font-size: 0.9rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.segmented button.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: var(--shadow-1);
 }
 
-.mode-btn.active {
-  background: #3a3a3a;
-  color: white;
-}
-
-/* Dice Container */
-.dice-container {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1.5rem;
-  margin: 2rem 0;
-}
-
-/* Base Die Styling */
-.die {
+/* Stage */
+.dice-stage {
   position: relative;
-  width: 80px;
-  height: 80px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 1.5rem 1rem 1rem;
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+  transition: box-shadow 0.3s ease;
+}
+.dice-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+.dice-stage.is-hope::before {
+  opacity: 1;
+  background: radial-gradient(circle at 50% 20%, rgba(242, 182, 50, 0.28), transparent 65%);
+}
+.dice-stage.is-fear::before {
+  opacity: 1;
+  background: radial-gradient(circle at 50% 20%, rgba(122, 63, 224, 0.3), transparent 65%);
+}
+.dice-stage.is-critical::before {
+  opacity: 1;
+  background: conic-gradient(from 0deg, rgba(242, 182, 50, 0.35), rgba(122, 63, 224, 0.35), rgba(242, 182, 50, 0.35));
+  animation: rwi-spin 3s linear infinite;
+}
+@keyframes rwi-spin {
+  to { transform: rotate(360deg) scale(1.5); }
+}
+
+.dice-container {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 1.25rem;
+  margin-bottom: 1rem;
+}
+.die-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.die-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.die {
+  width: 84px;
+  height: 84px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: bold;
-  color: white;
-  transition: transform 0.5s ease-out;
+  font-weight: 800;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25));
 }
-
 .die-value {
-  position: relative;
-  z-index: 2;
-  font-size: 1.8rem;
+  color: inherit;
+  font-size: 1.9rem;
+  font-variant-numeric: tabular-nums;
 }
+.die.d12 { clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%); }
+.die.d20 { clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%); }
+.die.d6 { clip-path: inset(0 round 14px); }
 
-/* D12 (Dodecahedron) */
-.die.d12 {
-  clip-path: polygon(
-    50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%
-  );
-}
-
-/* D20 (Icosahedron) */
-.die.d20 {
-  clip-path: polygon(
-    50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%
-  );
-}
-
-/* D6 (Cube) */
-.die.d6 {
-  clip-path: polygon(
-    0% 0%, 100% 0%, 100% 100%, 0% 100%
-  );
-}
-
-/* Hope Die (Yellow) */
 .hope-die {
-  background: #FFD700;
+  background: linear-gradient(145deg, #ffd96a, var(--hope-color));
+  color: #3a2a00;
 }
-
-/* Fear Die (Purple) */
 .fear-die {
-  background: #6A0DAD;
+  background: linear-gradient(145deg, #9b6cf0, var(--fear-color));
+  color: #fff;
 }
-
-/* Advantage Die (Green) */
 .advantage-die {
-  background: #4BB543;
+  background: linear-gradient(145deg, #5fd08a, var(--success));
+  color: #fff;
 }
-
-/* Rolling Animation */
 .rolling {
-  animation: shake 0.5s infinite;
+  animation: rwi-tumble 0.35s ease-in-out infinite;
+}
+@keyframes rwi-tumble {
+  0% { transform: rotate(0deg) translateY(0) scale(1); }
+  25% { transform: rotate(-18deg) translateY(-8px) scale(1.06); }
+  50% { transform: rotate(14deg) translateY(2px) scale(0.94); }
+  75% { transform: rotate(-8deg) translateY(-4px) scale(1.03); }
+  100% { transform: rotate(0deg) translateY(0) scale(1); }
 }
 
-@keyframes shake {
-  0% { transform: rotate(0deg) scale(1); }
-  25% { transform: rotate(-15deg) scale(1.1); }
-  50% { transform: rotate(15deg) scale(0.9); }
-  75% { transform: rotate(-5deg) scale(1.05); }
-  100% { transform: rotate(0deg) scale(1); }
-}
-
-/* Total Result */
+/* Result */
 .total-result {
-  font-size: 1.3rem;
-  margin: 1rem 0;
-  color: #3a3a3a;
+  position: relative;
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
-.total-result.withHope span {
-  color: #FFD700;
+.total-number {
+  font: 800 3rem/1 var(--ff-raleway);
+  color: var(--text);
 }
-.total-result.withFear span {
-  color: #6A0DAD;
+.total-hint,
+.total-rolling {
+  color: var(--text-muted);
+}
+.breakdown {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.outcome-chip {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+.outcome-chip.small {
+  font-size: 0.72rem;
+  padding: 2px 8px;
+}
+.outcome-chip.hope { background: var(--hope-color); color: #3a2a00; }
+.outcome-chip.fear { background: var(--fear-color); color: #fff; }
+.outcome-chip.critical {
+  background: linear-gradient(90deg, var(--hope-color), var(--fear-color));
+  color: #fff;
 }
 
-.highlight {
-  font-weight: bold;
-  color: #FFD700;
-}
-
-/* Roll Button */
 .roll-btn {
-  padding: 0.75rem 1.5rem;
-  background: #3a3a3a;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  font-size: 1rem;
-  cursor: pointer;
-  margin: 1rem 0;
-  transition: background 0.2s;
-}
-
-.roll-btn:hover {
-  background: #2c456e;
-}
-
-.roll-btn:disabled {
-  background: #ccc;
-  cursor: not-allowed;
-}
-/* Critical Success */
-.critical-toast {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 1001;
-  text-align: center;
-  pointer-events: none;
+  position: relative;
   width: 100%;
-  height: 100%;
-  backdrop-filter: blur(2px);
+  margin-top: 0.75rem;
+  padding: 1rem;
+  border: none;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: filter 0.2s ease, transform 0.1s ease;
 }
-.critical-message {
-  position: absolute;
-  top: 50%;
-  font-size: 2.5rem;
-  font-weight: bold;
-  color: gold;
-  text-shadow: 0 0 8px rgba(0,0,0,0.8);
-  animation: pulse 0.5s infinite alternate;
-  background-color: rgba(0, 0, 0, 0.8);
-  padding: 1rem 2rem;
-  border-radius: 10px;
-  display: inline-block;
+.roll-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
 }
-@keyframes pulse {
-  0% { transform: translate(-50%, -50%) scale(1); }
-  100% { transform: translate(-50%, -50%) scale(1.1); }
+.roll-btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
-/* Home Link */
-.home-link {
-  display: inline-block;
+.roll-btn:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+/* History */
+.roll-history {
   margin-top: 1rem;
-  color: #3a3a3a;
-  text-decoration: none;
-  font-weight: bold;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1rem;
+}
+.roll-history h3 {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+}
+.roll-history ul {
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.history-entry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  animation: rwi-card-in 0.3s ease-out;
+}
+.history-entry .hope-result { color: #b07c00; font-weight: 800; }
+.history-entry .fear-result { color: var(--fear-color); font-weight: 800; }
+[data-theme='midnight'] .history-entry .hope-result,
+[data-theme='arcane'] .history-entry .hope-result { color: var(--hope-color); }
+[data-theme='midnight'] .history-entry .fear-result,
+[data-theme='arcane'] .history-entry .fear-result { color: #b495ff; }
+.history-entry .sep,
+.history-entry .advantage-result { color: var(--text-muted); }
+.history-total {
+  font-weight: 800;
+  margin-left: 2px;
+}
+.history-entry .outcome-chip {
+  margin-left: auto;
+}
+@keyframes rwi-card-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
 }
 
-/* Mobile Responsiveness */
-@media (max-width: 600px) {
-  .dice-container {
-    gap: 1rem;
-  }
+/* Critical burst */
+.critical-burst {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 1001;
+}
+.critical-burst span {
+  font: 900 clamp(2.5rem, 12vw, 5rem) / 1 var(--ff-raleway);
+  background: linear-gradient(90deg, var(--hope-color), #fff, var(--fear-color));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.45));
+  animation: rwi-burst 1.6s ease-out forwards;
+}
+@keyframes rwi-burst {
+  0% { opacity: 0; transform: scale(0.4) rotate(-8deg); }
+  20% { opacity: 1; transform: scale(1.15) rotate(2deg); }
+  40% { transform: scale(1) rotate(0deg); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.05); }
+}
 
+/* Desktop: controls beside the dice */
+@media (min-width: 900px) {
+  .dice-layout {
+    grid-template-columns: 320px 1fr;
+    align-items: stretch;
+  }
+  .dice-controls {
+    align-content: start;
+    text-align: left;
+  }
+  .dice-stage {
+    padding: 2.5rem 2rem 1.5rem;
+  }
   .die {
-    width: 70px;
-    height: 70px;
+    width: 110px;
+    height: 110px;
+  }
+  .die-value {
+    font-size: 2.4rem;
+  }
+  .roll-btn {
+    max-width: 360px;
   }
 }

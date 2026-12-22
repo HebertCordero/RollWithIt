@@ -7,6 +7,7 @@ import type { Character } from "../../types/character";
 import { characterClasses, type CharacterClass } from '../../types/character';
 
 import Tooltip from '../../components/Tooltip';
+import ThemePicker from '../../components/ThemePicker';
 import { tooltips } from '../../data/tooltip';
 
 import "./Home.css";
@@ -675,6 +676,7 @@ export default function CharacterSheet() {
         <div className="title">
           <h1>RollWithIt</h1>
           <p>DaggerHeart Companion App</p>
+          <ThemePicker />
         </div>
         <div className="character-info info-container">
           <div className="info-grid">
@@ -717,6 +719,7 @@ export default function CharacterSheet() {
               <div className="info-cell class">
                 <p>Class</p>
                 <select
+                  aria-label="Class"
                   name="class"
                   value={character.class}
                   onChange={(e) => {
@@ -785,6 +788,7 @@ export default function CharacterSheet() {
                 <input
                   type="number"
                   name="level"
+                  aria-label="Level"
                   value={character.level}
                   onChange={handleLevelChange}
                   min="1"
@@ -803,6 +807,10 @@ export default function CharacterSheet() {
           modules={[Pagination, Navigation]}
           className="HomeSlider info-container"
           slidesPerView={1}
+          breakpoints={{
+            1024: { slidesPerView: 2, spaceBetween: 20 },
+            1440: { slidesPerView: 3, spaceBetween: 20 },
+          }}
         >
           {/* Character Stats + Porf & Hope */}
           <SwiperSlide>
@@ -859,7 +867,7 @@ export default function CharacterSheet() {
                     >
                       -
                     </button>
-                    <span>{statValue.value}</span>
+                    <span key={statValue.value} className="pop" aria-live="polite">{statValue.value}</span>
                     <button
                       onClick={() =>
                         handleStatChange(
@@ -1115,6 +1123,7 @@ export default function CharacterSheet() {
                     max="30"
                     disabled={character.damageThresholds.locked}
                     className="threshold-input-field"
+                      aria-label="Minor threshold"
                   />
                   {/*
                     <button 
@@ -1143,6 +1152,7 @@ export default function CharacterSheet() {
                     max="30"
                     disabled={character.damageThresholds.locked}
                     className="threshold-input-field"
+                      aria-label="Major threshold"
                   />
                   {/* 
                   <button 

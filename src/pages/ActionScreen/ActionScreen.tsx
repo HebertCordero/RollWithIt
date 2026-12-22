@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import './ActionScreen.css';
 
@@ -57,6 +57,19 @@ const actionRules: Record<ActionType, { title: string; description: string }> = 
   }
 };
 
+const actionMeta: Record<ActionType, { icon: string; summary: string }> = {
+  'action-roll': { icon: '🎲', summary: 'Something difficult or risky' },
+  'trait-roll': { icon: '🧭', summary: 'A feature names the trait' },
+  'spellcast-roll': { icon: '✨', summary: 'Cast a spell or use magic' },
+  'reaction-roll': { icon: '🛡️', summary: 'Respond to an attack or hazard' },
+  'group-action': { icon: '🤝', summary: 'Several PCs work together' },
+  'tag-team': { icon: '⚡', summary: 'Spend 3 Hope for a combo' },
+  'attack': { icon: '⚔️', summary: 'Weapon or damaging attack' },
+  'move': { icon: '🏃', summary: 'Change position in combat' },
+  'short-rest': { icon: '☕', summary: 'Quick breather, partial recovery' },
+  'long-rest': { icon: '🌙', summary: 'Overnight, full recovery' },
+};
+
 const actionCategories = {
   'basic': ['action-roll', 'trait-roll', 'spellcast-roll'],
   'reactions': ['reaction-roll', 'group-action', 'tag-team'],
@@ -68,8 +81,22 @@ export default function ActionScreen() {
   const [activeModal, setActiveModal] = useState<ActionType | null>(null);
   const [activeCategory, setActiveCategory] = useState<string>('all');
 
+  // Close the sheet with Escape and lock page scroll while it is open
+  useEffect(() => {
+    if (!activeModal) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setActiveModal(null);
+    document.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [activeModal]);
+
   return (
-    <div className="action-screen">
+    <div className="action-screen page-shell">
+      <Link to="/" className="back-btn">← Character sheet</Link>
       <div className="action-header">
         <h1>DaggerHeart Actions</h1>
         <p className="subtitle">How to resolve different types of actions</p>
@@ -120,22 +147,36 @@ export default function ActionScreen() {
             activeCategory === 'all' || 
             actionCategories[activeCategory as keyof typeof actionCategories]?.includes(actionType as ActionType)
           )
-          .map(([actionType, { title }]) => (
+          .map(([actionType, { title }], i) => (
             <button
               key={actionType}
               className={`action-btn ${actionType}`}
+              style={{ animationDelay: `${i * 35}ms` }}
               onClick={() => setActiveModal(actionType as ActionType)}
             >
-              {title}
+              <span className="action-btn__icon" aria-hidden="true">{actionMeta[actionType as ActionType].icon}</span>
+              <span className="action-btn__text">
+                <span className="action-btn__title">{title}</span>
+                <span className="action-btn__summary">{actionMeta[actionType as ActionType].summary}</span>
+              </span>
             </button>
           ))}
       </div>
 
       {/* Action Modal */}
       {activeModal && (
-        <div className="action-modal">
-          <div className="modal-content">
-            <h2>{actionRules[activeModal].title}</h2>
+        <div className="action-modal" onClick={() => setActiveModal(null)}>
+          <div
+            className={`modal-content ${activeModal}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="action-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span className="modal-grabber" aria-hidden="true" />
+            <h2 id="action-modal-title">
+              <span aria-hidden="true">{actionMeta[activeModal].icon}</span> {actionRules[activeModal].title}
+            </h2>
             
             <div className="modal-rules">
               {actionRules[activeModal].description.split('\n').map((line, i) => (
@@ -146,14 +187,14 @@ export default function ActionScreen() {
             <button 
               className="modal-close"
               onClick={() => setActiveModal(null)}
+              autoFocus
             >
-              Understand
+              Got it
             </button>
           </div>
         </div>
       )}
 
-      <Link to="/" className="back-link">Back to Character Sheet</Link>
     </div>
   );
 }
