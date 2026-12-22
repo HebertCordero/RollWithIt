@@ -62,6 +62,7 @@ const initialCharacter: Character = {
     })),
     locked: false,
   },
+  resourceVersion: 2,
   hope: {
     available: 0,
   },
@@ -152,35 +153,153 @@ interface SaveStatus {
   error?: string;
 }
 
+type ResourceKind = "health" | "stress";
+
 const ResourceSlot = ({
-  used,
-  hp,
+  marked,
+  kind,
+  index,
+  disabled,
   onToggle,
 }: {
-  used: boolean;
-  hp: boolean;
+  marked: boolean;
+  kind: ResourceKind;
+  index: number;
+  disabled: boolean;
   onToggle: () => void;
-}) => (
-  <div
-    className={`resource-slot ${used ? "used" : ""}`}
-    onClick={onToggle}
-    onContextMenu={(e) => {
-      e.preventDefault();
-    }}
-  >
-    {hp ? (
-      used ? (
-        <img className="icon" src="/i-hp.svg" alt="Locked" />
-      ) : (
-        <img className="icon" src="/i-hp_used.svg" alt="Locked" />
-      )
-    ) : used ? (
-      <img className="icon" src="/i-stress.svg" alt="Unlocked" />
-    ) : (
-      <img className="icon" src="/i-stress_used.svg" alt="Unlocked" />
-    )}
-  </div>
-);
+}) => {
+  const label = kind === "health" ? "HP" : "Stress";
+  const src =
+    kind === "health"
+      ? marked ? "/i-hp_used.svg" : "/i-hp.svg"
+      : marked ? "/i-stress_used.svg" : "/i-stress.svg";
+  return (
+    <button
+      type="button"
+      className={`resource-slot ${marked ? "marked" : ""}`}
+      onClick={onToggle}
+      disabled={disabled}
+      aria-pressed={marked}
+      aria-label={`${label} slot ${index + 1}: ${marked ? "marked" : "not marked"}`}
+      title={marked ? `Clear this ${label}` : `Mark this ${label}`}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <img className="icon" src={src} alt="" />
+    </button>
+  );
+};
+
+/** HP & Stress tracker: shows marked vs. remaining in plain words. */
+const ResourceTracker = ({
+  kind,
+  pool,
+  onToggleSlot,
+  onMark,
+  onClear,
+  onMaxChange,
+  onToggleLock,
+}: {
+  kind: ResourceKind;
+  pool: { max: number; slots: { used: boolean }[]; locked: boolean };
+  onToggleSlot: (index: number) => void;
+  onMark: () => void;
+  onClear: () => void;
+  onMaxChange: (delta: number) => void;
+  onToggleLock: () => void;
+}) => {
+  const isHP = kind === "health";
+  const label = isHP ? "HP" : "Stress";
+  const slots = pool.slots.slice(0, pool.max);
+  const marked = slots.filter((slot) => slot.used).length;
+  const left = pool.max - marked;
+  const full = marked >= pool.max;
+  const pct = pool.max ? Math.round(((isHP ? left : marked) / pool.max) * 100) : 0;
+
+  return (
+    <div className={`resource-bar ${isHP ? "hp" : "stress"} ${full ? "is-full" : ""}`}>
+      <div className="resource-header header">
+        <h3>{label}</h3>
+        <button
+          className={`lock-btn ${pool.locked ? "locked" : ""}`}
+          onClick={onToggleLock}
+          title={pool.locked ? `Unlock ${label}` : `Lock ${label}`}
+          aria-label={pool.locked ? `Unlock ${label}` : `Lock ${label}`}
+        >
+          <img className="icon" src={pool.locked ? "/i-locked.svg" : "/i-unlocked.svg"} alt="" />
+        </button>
+      </div>
+
+      <div className="resource-status" aria-live="polite">
+        {isHP ? (
+          <p className="resource-count">
+            <strong key={left} className="pop">{left}</strong>
+            <span> / {pool.max} HP left</span>
+          </p>
+        ) : (
+          <p className="resource-count">
+            <strong key={marked} className="pop">{marked}</strong>
+            <span> / {pool.max} Stress marked</span>
+          </p>
+        )}
+        <p className="resource-sub">
+          {isHP ? `${marked} marked` : `${left} free`}
+        </p>
+      </div>
+
+      <div
+        className="resource-meter"
+        role="meter"
+        aria-label={isHP ? "HP remaining" : "Stress marked"}
+        aria-valuemin={0}
+        aria-valuemax={pool.max}
+        aria-valuenow={isHP ? left : marked}
+      >
+        <span style={{ width: `${pct}%` }} />
+      </div>
+
+      {full && (
+        <p className="resource-alert">
+          {isHP
+            ? "Last HP marked: you fall. Choose a death move (Blaze of Glory, Avoid Death or Risk It All)."
+            : "All Stress marked: you are Vulnerable (rolls against you have advantage). Any extra Stress marks 1 HP instead."}
+        </p>
+      )}
+
+      <div className="slots-grid">
+        {slots.map((slot, i) => (
+          <ResourceSlot
+            key={`${kind}-${i}`}
+            kind={kind}
+            index={i}
+            marked={slot.used}
+            disabled={pool.locked}
+            onToggle={() => onToggleSlot(i)}
+          />
+        ))}
+      </div>
+
+      <div className="resource-actions">
+        <button type="button" onClick={onClear} disabled={pool.locked || marked === 0}>
+          Clear 1
+        </button>
+        <button type="button" className="primary" onClick={onMark} disabled={pool.locked || full}>
+          Mark 1
+        </button>
+      </div>
+
+      <div className="resource-controls">
+        <span className="resource-max-label">Max slots</span>
+        <button onClick={() => onMaxChange(-1)} disabled={pool.locked} aria-label={`Decrease max ${label}`}>
+          -
+        </button>
+        <span className="resource-max-value">{pool.max}</span>
+        <button onClick={() => onMaxChange(1)} disabled={pool.locked} aria-label={`Increase max ${label}`}>
+          +
+        </button>
+      </div>
+    </div>
+  );
+};
 
 export default function CharacterSheet() {
   const [character, setCharacter] = useState<Character>(initialCharacter);
@@ -242,6 +361,14 @@ export default function CharacterSheet() {
       used: boolean;
     }
     if (savedData) {
+      // Older saves stored HP/Stress inverted (used = still available).
+      // Flip once so what players see is preserved, then save as version 2.
+      if (savedData.resourceVersion !== 2) {
+        const flip = (slots: { used: boolean }[]) => slots.map((slot) => ({ ...slot, used: !slot.used }));
+        savedData.health = { ...savedData.health, slots: flip(savedData.health.slots) };
+        savedData.stress = { ...savedData.stress, slots: flip(savedData.stress.slots) };
+        savedData.resourceVersion = 2;
+      }
       setCharacter({
         ...initialCharacter,
         ...savedData,
@@ -464,6 +591,27 @@ export default function CharacterSheet() {
         ...prev[resource],
         max: Math.max(1, Math.min(12, prev[resource].max + change)),
       },
+    }));
+  };
+  /** Mark (+1) or clear (-1) one slot, filling from the left like the paper sheet. */
+  const stepResource = (resource: "health" | "stress", direction: 1 | -1) => {
+    setCharacter((prev) => {
+      const pool = prev[resource];
+      const slots = [...pool.slots];
+      const visible = slots.slice(0, pool.max);
+      const index =
+        direction === 1
+          ? visible.findIndex((slot) => !slot.used)
+          : visible.map((slot) => slot.used).lastIndexOf(true);
+      if (index === -1) return prev;
+      slots[index] = { ...slots[index], used: direction === 1 };
+      return { ...prev, [resource]: { ...pool, slots } };
+    });
+  };
+  const toggleResourceLock = (resource: "health" | "stress") => {
+    setCharacter((prev) => ({
+      ...prev,
+      [resource]: { ...prev[resource], locked: !prev[resource].locked },
     }));
   };
   const toggleResourceSlot = (resource: "health" | "stress", index: number) => {
@@ -1191,136 +1339,18 @@ export default function CharacterSheet() {
               </div>
             </section>
             <div className="resource-bars">
-              {/* Health Bar */}
-              <div className="resource-bar hp">
-                <div className="resource-header header">
-                  <h3>HP: {character.health.max}</h3>
-                  <button
-                    className={`lock-btn ${
-                      character.health.locked ? "locked" : ""
-                    }`}
-                    onClick={() =>
-                      setCharacter((prev) => ({
-                        ...prev,
-                        health: {
-                          ...prev.health,
-                          locked: !prev.health.locked,
-                        },
-                      }))
-                    }
-                    title={
-                      character.health.locked
-                        ? "Unlock HP maximum"
-                        : "Lock HP maximum"
-                    }
-                  >
-                    {character.health.locked ? (
-                      <img className="icon" src="/i-locked.svg" alt="Locked" />
-                    ) : (
-                      <img
-                        className="icon"
-                        src="/i-unlocked.svg"
-                        alt="Unlocked"
-                      />
-                    )}
-                  </button>
-                </div>
-                <div className="slots-grid">
-                  {character.health.slots
-                    .slice(0, character.health.max)
-                    .map((slot, i) => (
-                      <ResourceSlot
-                        key={`health-${i}`}
-                        used={slot.used}
-                        hp={true}
-                        onToggle={() =>
-                          !character.health.locked &&
-                          toggleResourceSlot("health", i)
-                        }
-                      />
-                    ))}
-                </div>
-                <div className="resource-controls">
-                  <button
-                    onClick={() => updateResourceMax("health", -1)}
-                    disabled={character.health.locked}
-                  >
-                    -
-                  </button>
-                  <span>Max HP</span>
-                  <button
-                    onClick={() => updateResourceMax("health", 1)}
-                    disabled={character.health.locked}
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-              {/* Stress Bar */}
-              <div className="resource-bar stress">
-                <div className="resource-header header">
-                  <h3>Stress: {character.stress.max}</h3>
-                  <button
-                    className={`lock-btn ${
-                      character.stress.locked ? "locked" : ""
-                    }`}
-                    onClick={() =>
-                      setCharacter((prev) => ({
-                        ...prev,
-                        stress: {
-                          ...prev.stress,
-                          locked: !prev.stress.locked,
-                        },
-                      }))
-                    }
-                    title={
-                      character.stress.locked
-                        ? "Unlock all stress slots"
-                        : "Lock all stress slots"
-                    }
-                  >
-                    {character.stress.locked ? (
-                      <img className="icon" src="/i-locked.svg" alt="Locked" />
-                    ) : (
-                      <img
-                        className="icon"
-                        src="/i-unlocked.svg"
-                        alt="Unlocked"
-                      />
-                    )}
-                  </button>
-                </div>
-                <div className="slots-grid">
-                  {character.stress.slots
-                    .slice(0, character.stress.max)
-                    .map((slot, i) => (
-                      <ResourceSlot
-                        key={`stress-${i}`}
-                        used={slot.used}
-                        hp={false}
-                        onToggle={() =>
-                          !character.stress.locked &&
-                          toggleResourceSlot("stress", i)
-                        }
-                      />
-                    ))}
-                </div>
-                <div className="resource-controls">
-                  <button
-                    onClick={() => updateResourceMax("stress", -1)}
-                    disabled={character.stress.locked}
-                  >
-                    -
-                  </button>
-                  <span>Max Stress</span>
-                  <button
-                    onClick={() => updateResourceMax("stress", 1)}
-                    disabled={character.stress.locked}
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
+              {(["health", "stress"] as const).map((kind) => (
+                <ResourceTracker
+                  key={kind}
+                  kind={kind}
+                  pool={character[kind]}
+                  onToggleSlot={(i) => toggleResourceSlot(kind, i)}
+                  onMark={() => stepResource(kind, 1)}
+                  onClear={() => stepResource(kind, -1)}
+                  onMaxChange={(delta) => updateResourceMax(kind, delta)}
+                  onToggleLock={() => toggleResourceLock(kind)}
+                />
+              ))}
             </div>
             <div className="defense-section">
               <div className="resource-header header">

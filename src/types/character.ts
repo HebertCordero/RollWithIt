@@ -136,6 +136,8 @@ export interface Character {
     secondary: Weapon;
   };
   activeArmor: ArmorItem;
+  /** 2 = slot.used means "marked" (damage/stress taken), as in the Daggerheart rules */
+  resourceVersion?: number;
   uiState: {
     showPrimaryWeapon: boolean,
     showSecondaryWeapon: boolean,
